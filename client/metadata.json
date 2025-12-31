@@ -1,0 +1,8 @@
+
+{
+  "name": "Roamio - Travel Activity & Booking Marketplace",
+  "description": "A modern platform to discover, compare, and book travel activities with an AI-powered itinerary planner.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
