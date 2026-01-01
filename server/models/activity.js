@@ -41,7 +41,7 @@ const ActivitySchema = new mongoose.Schema(
       default: 0
     },
 
-    /* ✅ FIXED: CATEGORY NORMALIZATION */
+    /* ✅ CATEGORY NORMALIZATION */
     category: {
       type: String,
       required: true,
@@ -68,6 +68,10 @@ const ActivitySchema = new mongoose.Schema(
       type: String
     },
 
+    /**
+     * 🔹 Display-only host info (used on UI cards & detail pages)
+     * This remains EMBEDDED for fast reads
+     */
     host: {
       name: {
         type: String,
@@ -81,6 +85,17 @@ const ActivitySchema = new mongoose.Schema(
       }
     },
 
+    /**
+     * 🔐 Ownership reference (used for auth & HostDashboard)
+     * This is what enforces edit/delete permissions
+     */
+    hostUser: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true
+    },
+
     images: [
       {
         type: String
@@ -92,7 +107,9 @@ const ActivitySchema = new mongoose.Schema(
   }
 );
 
-/* Virtual for formatted price (safe, non-persistent) */
+/**
+ * Virtual for formatted price (safe, non-persistent)
+ */
 ActivitySchema.virtual('formattedPrice').get(function () {
   return `$${this.price.toFixed(2)}`;
 });

@@ -1,8 +1,22 @@
+/* =========================================================
+   CATEGORIES
+   ========================================================= */
 
-export type Category = 'Adventure' | 'Culture' | 'Food' | 'Nature' | 'Workshops' | 'Nightlife';
+export type Category =
+  | 'Adventure'
+  | 'Culture'
+  | 'Food'
+  | 'Nature'
+  | 'Workshops'
+  | 'Nightlife';
+
+/* =========================================================
+   ACTIVITY
+   ========================================================= */
 
 export interface Activity {
-  id: string;
+  _id: string;
+  // id?: string; 
   title: string;
   description: string;
   location: string;
@@ -21,6 +35,10 @@ export interface Activity {
   images: string[];
 }
 
+/* =========================================================
+   REVIEW
+   ========================================================= */
+
 export interface Review {
   id: string;
   user: string;
@@ -29,48 +47,34 @@ export interface Review {
   date: string;
 }
 
-export enum BookingStatus {
-  BOOKED = 'Booked',
-  CONFIRMED = 'Confirmed',
-  UPCOMING = 'Upcoming',
-  COMPLETED = 'Completed',
-  CANCELLED = 'Cancelled'
-}
+/* =========================================================
+   BOOKING (REAL BACKEND MODEL)
+   ========================================================= */
+
+export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED';
 
 export interface Booking {
-  id: string;
-  activityId: string;
-  activityTitle: string;
+  _id: string;
+
+  activity: {
+    title: string;
+    location: string;
+    price?: number;
+    images?: string[];
+  };
+
   date: string;
   guests: number;
   totalPrice: number;
   status: BookingStatus;
-  userEmail: string;
+
+  createdAt: string;
 }
 
-// export interface ItineraryDay {
-//   day: number;
-//   title: string;
-//   activities: {
-//     time: string;
-//     activity: string;
-//     description: string;
-//   }[];
-// }
+/* =========================================================
+   COMPARISON
+   ========================================================= */
 
 export interface ComparisonStore {
   items: Activity[];
 }
-
-// Global declaration for the platform's AI selection tools
-// declare global {
-//   // Define AIStudio interface separately to resolve type conflicts in the global Window declaration
-//   interface AIStudio {
-//     hasSelectedApiKey: () => Promise<boolean>;
-//     openSelectKey: () => Promise<void>;
-//   }
-
-//   interface Window {
-//     aistudio?: AIStudio;
-//   }
-// }

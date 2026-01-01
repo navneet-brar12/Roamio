@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
 
+/* ---------- ROUTE IMPORTS ---------- */
 const activityRoutes = require('./routes/activities');
 const bookingRoutes = require('./routes/bookings');
 const reviewRoutes = require('./routes/reviews');
@@ -11,6 +12,7 @@ const authRoutes = require('./routes/auth');
 
 const app = express();
 
+/* ---------- DATABASE CONNECTION ---------- */
 mongoose
   .connect(process.env.MONGO_URI)
   .then(() => console.log('MongoDB connected'))
@@ -19,11 +21,11 @@ mongoose
     process.exit(1);
   });
 
-/* ---------- MIDDLEWARE FIRST (VERY IMPORTANT) ---------- */
+/* ---------- GLOBAL MIDDLEWARE ---------- */
 app.use(cors());
 app.use(express.json());
 
-/* ---------- ROUTES ---------- */
+/* ---------- API ROUTES ---------- */
 app.use('/api/auth', authRoutes);
 app.use('/api/activities', activityRoutes);
 app.use('/api/bookings', bookingRoutes);
@@ -32,10 +34,14 @@ app.use('/api/ai', aiRoutes);
 
 /* ---------- HEALTH CHECK ---------- */
 app.get('/health', (req, res) => {
-  res.json({ status: 'UP' });
+  res.json({
+    status: 'UP',
+    timestamp: new Date().toISOString(),
+  });
 });
 
+/* ---------- SERVER START ---------- */
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`Roamio Backend Server running on port ${PORT}`);
+  console.log(`🚀 Roamio Backend Server running on port ${PORT}`);
 });

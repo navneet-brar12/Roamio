@@ -1,42 +1,46 @@
-import { Activity, Booking, BookingStatus } from '../types';
+import { Activity, Booking } from '../types';
 
-const BASE_URL = 'http://localhost:5000/api';
+const BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
-/* ---------------- AUTH HEADER ---------------- */
+/* =========================================================
+   AUTH HEADER
+   ========================================================= */
 
 const getHeaders = (): HeadersInit => {
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
   };
 
-  const userStr = localStorage.getItem('roamio_user');
-  if (userStr) {
+  const stored = localStorage.getItem('roamio_user');
+
+  if (stored) {
     try {
-      const { token } = JSON.parse(userStr);
+      const { token } = JSON.parse(stored);
       if (token) {
         headers['Authorization'] = `Bearer ${token}`;
       }
     } catch {
-      console.warn('Invalid user in localStorage');
+      console.warn('Invalid token in storage');
     }
   }
 
   return headers;
 };
 
-/* ---------------- ACTIVITIES ---------------- */
+/* =========================================================
+   ACTIVITIES (PUBLIC)
+   ========================================================= */
 
 export const getActivities = async (): Promise<Activity[]> => {
   const res = await fetch(`${BASE_URL}/activities`, {
     headers: getHeaders(),
   });
 
-  if (!res.ok) {
-    throw new Error('Failed to fetch activities');
-  }
+  if (!res.ok) throw new Error('Failed to fetch activities');
 
   const json = await res.json();
-  return json.data; // ✅ FIX: extract real array
+  return json.data;
 };
 
 export const getActivityById = async (id: string): Promise<Activity> => {
@@ -44,12 +48,25 @@ export const getActivityById = async (id: string): Promise<Activity> => {
     headers: getHeaders(),
   });
 
-  if (!res.ok) {
-    throw new Error('Activity not found');
-  }
+  if (!res.ok) throw new Error('Activity not found');
 
   const json = await res.json();
-  return json.data; // ✅ FIX
+  return json.data;
+};
+
+/* =========================================================
+   ACTIVITIES (HOST)
+   ========================================================= */
+
+export const getMyActivities = async (): Promise<Activity[]> => {
+  const res = await fetch(`${BASE_URL}/activities/my`, {
+    headers: getHeaders(),
+  });
+
+  if (!res.ok) throw new Error('Failed to fetch host activities');
+
+  const json = await res.json();
+  return json.data;
 };
 
 export const addActivity = async (
@@ -61,31 +78,56 @@ export const addActivity = async (
     body: JSON.stringify(activity),
   });
 
-  if (!res.ok) {
-    throw new Error('Failed to add activity');
-  }
+  if (!res.ok) throw new Error('Failed to add activity');
 
   const json = await res.json();
-  return json.data; // ✅ FIX
+  return json.data;
 };
 
-/* ---------------- BOOKINGS ---------------- */
+export const updateActivity = async (
+  id: string,
+  activity: Partial<Activity>
+): Promise<Activity> => {
+  const res = await fetch(`${BASE_URL}/activities/${id}`, {
+    method: 'PUT',
+    headers: getHeaders(),
+    body: JSON.stringify(activity),
+  });
 
-export const createBooking = async (
-  booking: Omit<Booking, 'id' | 'status'>
-): Promise<Booking> => {
+  if (!res.ok) throw new Error('Failed to update activity');
+
+  const json = await res.json();
+  return json.data;
+};
+
+export const deleteActivity = async (id: string): Promise<void> => {
+  const res = await fetch(`${BASE_URL}/activities/${id}`, {
+    method: 'DELETE',
+    headers: getHeaders(),
+  });
+
+  if (!res.ok) throw new Error('Failed to delete activity');
+};
+
+/* =========================================================
+   BOOKINGS
+   ========================================================= */
+
+export const createBooking = async (data: {
+  activityId: string;
+  date: string;
+  guests: number;
+}): Promise<Booking> => {
   const res = await fetch(`${BASE_URL}/bookings`, {
     method: 'POST',
     headers: getHeaders(),
-    body: JSON.stringify(booking),
+    body: JSON.stringify(data),
   });
 
-  if (!res.ok) {
-    throw new Error('Failed to create booking');
-  }
+  if (!res.ok) throw new Error('Failed to create booking');
 
   const json = await res.json();
-  return json.data; // ✅ FIX
+  return json.data;
 };
 
 export const getBookings = async (): Promise<Booking[]> => {
@@ -93,30 +135,31 @@ export const getBookings = async (): Promise<Booking[]> => {
     headers: getHeaders(),
   });
 
-  if (!res.ok) {
-    throw new Error('Failed to fetch bookings');
-  }
+  if (!res.ok) throw new Error('Failed to fetch bookings');
 
   const json = await res.json();
-  return json.data; // ✅ FIX
+  return json.data;
 };
 
 export const updateBookingStatus = async (
-  id: string,
-  status: BookingStatus
-): Promise<void> => {
-  const res = await fetch(`${BASE_URL}/bookings/${id}`, {
+  bookingId: string,
+  status: 'CONFIRMED' | 'CANCELLED'
+): Promise<Booking> => {
+  const res = await fetch(`${BASE_URL}/bookings/${bookingId}`, {
     method: 'PATCH',
     headers: getHeaders(),
     body: JSON.stringify({ status }),
   });
 
-  if (!res.ok) {
-    throw new Error('Failed to update booking status');
-  }
+  if (!res.ok) throw new Error('Failed to update booking status');
+
+  const json = await res.json();
+  return json.data;
 };
 
-/* ---------------- AUTH ---------------- */
+/* =========================================================
+   AUTH (LOGIN + SIGNUP)
+   ========================================================= */
 
 export const loginUser = async (credentials: {
   email: string;
@@ -129,7 +172,26 @@ export const loginUser = async (credentials: {
   });
 
   if (!res.ok) {
-    throw new Error('Invalid credentials');
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.message || 'Invalid credentials');
+  }
+
+  return res.json();
+};
+
+export const signupUser = async (data: {
+  email: string;
+  password: string;
+}) => {
+  const res = await fetch(`${BASE_URL}/auth/signup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.message || 'Signup failed');
   }
 
   return res.json();

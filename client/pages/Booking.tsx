@@ -22,6 +22,28 @@ const BookingPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
 
+  /* ---------------- AUTH GUARD ---------------- */
+
+  const userStr = localStorage.getItem('roamio_user');
+  if (!userStr) {
+    return (
+      <div className="p-24 text-center">
+        <h1 className="text-3xl font-black mb-4">Sign in required</h1>
+        <p className="text-slate-500 mb-6">
+          Please sign in to book an experience.
+        </p>
+        <Link
+          to="/login"
+          className="px-6 py-3 bg-teal-600 text-white font-black rounded-2xl"
+        >
+          Sign In
+        </Link>
+      </div>
+    );
+  }
+
+  /* ---------------- LOAD ACTIVITY ---------------- */
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -39,6 +61,8 @@ const BookingPage: React.FC = () => {
     fetchData();
   }, [id]);
 
+  /* ---------------- CREATE BOOKING ---------------- */
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activity || !date) return;
@@ -47,33 +71,18 @@ const BookingPage: React.FC = () => {
       setSubmitting(true);
 
       await createBooking({
-        activityId: activity.id,
-        activityTitle: activity.title,
+        activityId: activity._id || activity.id,
         date,
-        guests,
-        totalPrice: activity.price * guests,
-        userEmail: 'demo@roamio.com'
+        guests
       });
 
-      // ✅ STORE BOOKING FOR TRACKING (MVP PERSISTENCE)
-      const bookingData = {
-        id: activity.id,
-        activityTitle: activity.title,
-        date,
-        guests,
-        totalPrice: activity.price * guests,
-        status: 'CONFIRMED'
-      };
-
-      localStorage.setItem('roamio_booking', JSON.stringify(bookingData));
-
-      // Simulated payment delay
+      // Simulate payment delay (hackathon-safe)
       setTimeout(() => {
         setSuccess(true);
         setSubmitting(false);
 
         setTimeout(() => navigate('/tracking'), 2000);
-      }, 1500);
+      }, 1200);
 
     } catch (error) {
       console.error('Booking failed:', error);
@@ -82,12 +91,22 @@ const BookingPage: React.FC = () => {
     }
   };
 
+  /* ---------------- STATES ---------------- */
+
   if (loading) {
-    return <div className="p-20 text-center font-bold">Preparing checkout...</div>;
+    return (
+      <div className="p-20 text-center font-bold">
+        Preparing checkout...
+      </div>
+    );
   }
 
   if (!activity) {
-    return <div className="p-20 text-center font-bold">Activity not found.</div>;
+    return (
+      <div className="p-20 text-center font-bold">
+        Activity not found.
+      </div>
+    );
   }
 
   if (success) {
@@ -97,19 +116,24 @@ const BookingPage: React.FC = () => {
           <CheckCircle className="w-12 h-12" />
         </div>
         <h2 className="text-4xl font-black text-slate-900 mb-4">
-          Booking Confirmed!
+          Booking Requested!
         </h2>
         <p className="text-lg text-slate-500 max-w-md mx-auto">
-          Pack your bags! Your adventure for <strong>{activity.title}</strong> is officially booked.
+          Your booking for <strong>{activity.title}</strong> is pending host confirmation.
           Redirecting to tracking...
         </p>
       </div>
     );
   }
 
+  /* ---------------- UI ---------------- */
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-10">
-      <Link to={`/activity/${id}`} className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-teal-600 mb-10">
+      <Link
+        to={`/activity/${id}`}
+        className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-teal-600 mb-10"
+      >
         <ChevronLeft className="w-4 h-4" /> Back to experience
       </Link>
 
@@ -139,11 +163,27 @@ const BookingPage: React.FC = () => {
 
               <div className="flex items-center gap-6">
                 <div className="flex bg-slate-50 border rounded-2xl p-1">
-                  <button type="button" onClick={() => setGuests(Math.max(1, guests - 1))} className="w-10 h-10 font-bold">-</button>
-                  <span className="w-10 text-center font-black">{guests}</span>
-                  <button type="button" onClick={() => setGuests(guests + 1)} className="w-10 h-10 font-bold">+</button>
+                  <button
+                    type="button"
+                    onClick={() => setGuests(Math.max(1, guests - 1))}
+                    className="w-10 h-10 font-bold"
+                  >
+                    -
+                  </button>
+                  <span className="w-10 text-center font-black">
+                    {guests}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setGuests(guests + 1)}
+                    className="w-10 h-10 font-bold"
+                  >
+                    +
+                  </button>
                 </div>
-                <span className="text-sm text-slate-400">Max 10 guests</span>
+                <span className="text-sm text-slate-400">
+                  Max 10 guests
+                </span>
               </div>
             </div>
 
@@ -161,10 +201,14 @@ const BookingPage: React.FC = () => {
             <button
               disabled={submitting}
               className={`w-full py-5 text-lg font-black rounded-3xl ${
-                submitting ? 'bg-slate-400' : 'bg-teal-600 hover:bg-teal-700 text-white'
+                submitting
+                  ? 'bg-slate-400'
+                  : 'bg-teal-600 hover:bg-teal-700 text-white'
               }`}
             >
-              {submitting ? 'Processing Payment...' : `Confirm & Pay $${activity.price * guests}`}
+              {submitting
+                ? 'Processing Payment...'
+                : `Confirm & Pay $${activity.price * guests}`}
             </button>
           </form>
         </div>
@@ -172,9 +216,15 @@ const BookingPage: React.FC = () => {
         {/* RIGHT */}
         <div className="lg:col-span-5">
           <div className="sticky top-24 bg-white rounded-3xl border shadow-2xl overflow-hidden">
-            <img src={activity.images[0]} className="w-full h-64 object-cover" />
+            <img
+              src={activity.images[0]}
+              className="w-full h-64 object-cover"
+              alt={activity.title}
+            />
             <div className="p-8">
-              <h3 className="text-xl font-black mb-6">{activity.title}</h3>
+              <h3 className="text-xl font-black mb-6">
+                {activity.title}
+              </h3>
               <div className="space-y-4 border-t pt-6 mb-8">
                 <div className="flex justify-between">
                   <span>${activity.price} × {guests}</span>
@@ -186,12 +236,17 @@ const BookingPage: React.FC = () => {
                 </div>
                 <div className="flex justify-between border-t pt-4">
                   <span className="text-xl font-black">Total</span>
-                  <span className="text-2xl font-black text-teal-600">${activity.price * guests}</span>
+                  <span className="text-2xl font-black text-teal-600">
+                    ${activity.price * guests}
+                  </span>
                 </div>
               </div>
               <div className="flex gap-3 bg-teal-50 p-4 rounded-2xl text-xs">
                 <ShieldCheck className="w-5 h-5 text-teal-600" />
-                <p><strong>Roamio Safe Booking</strong><br />Host gets paid only after completion.</p>
+                <p>
+                  <strong>Roamio Safe Booking</strong><br />
+                  Host confirms before payment is released.
+                </p>
               </div>
             </div>
           </div>
