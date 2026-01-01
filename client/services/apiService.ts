@@ -141,6 +141,24 @@ export const getBookings = async (): Promise<Booking[]> => {
   return json.data;
 };
 
+/**
+ * Get bookings for logged-in host
+ */
+export const getHostBookings = async () => {
+  const res = await fetch(`${BASE_URL}/bookings/host`, {
+    headers: getHeaders(),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.message || 'Failed to fetch host bookings');
+  }
+
+  const json = await res.json();
+  return json.data;
+};
+
+
 export const updateBookingStatus = async (
   bookingId: string,
   status: 'CONFIRMED' | 'CANCELLED'

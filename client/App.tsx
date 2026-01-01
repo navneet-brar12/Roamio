@@ -2,6 +2,8 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import HostBookings from "./pages/HostBookings";
+
 
 // Lazy load pages
 const Home = lazy(() => import('./pages/Home'));
@@ -32,6 +34,8 @@ const AppContent: React.FC<{ isDark: boolean; toggleTheme: () => void }> = ({ is
         <Route path="/planner" element={<Planner />} />
         <Route path="/host" element={<HostDashboard />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/host/bookings" element={<HostBookings />} />
+
       </Routes>
     </Suspense>
   );
